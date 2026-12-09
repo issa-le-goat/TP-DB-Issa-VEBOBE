@@ -1,0 +1,25 @@
+info:
+  name: Bad Game Creation
+  type: http
+  seq: 8
+
+http:
+  method: POST
+  url: http://localhost:3000/api/games
+  body:
+    type: json
+    data: |2-
+       {
+          "editor": "Nintendo",
+          "releaseYear": "2017-03-03",
+          "genre": "Aventure",
+          "rating": 9.7
+        }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

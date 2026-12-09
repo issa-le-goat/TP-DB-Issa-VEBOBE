@@ -1,5 +1,5 @@
 import * as repository from '../repositories/game.repository.js';
-import type {Game, CreateGameInput} from '../models/game.model.js';
+import type { Game, CreateGameInput } from '../models/game.model.js';
 
 export class HttpError extends Error {
     constructor(public status: number, message: string, public details?: string[]) {
@@ -8,9 +8,50 @@ export class HttpError extends Error {
     }
 }
 
-// Regex stricte : refuse "1e2", " 3 ", "03", "-1", "3abc", "".
-function parseId(raw: string): number {
-    if (!/^[1-9]\d*$/.test(raw)) {
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+    return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isNonEmptyText(value: unknown): value is string {
+    return typeof value === 'string' && value.trim() !== '';
+}
+
+function isNumberInRange(value: unknown, min: number, max: number): value is number {
+    return typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max;
+}
+
+function readText(value: unknown, message: string, errors: string[]): string {
+    if (isNonEmptyText(value)) return value.trim();
+    errors.push(message);
+    return '';
+}
+
+function readYearText(
+    value: unknown,
+    min: number,
+    max: number,
+    message: string,
+    errors: string[],
+): string {
+    if (typeof value === 'string') {
+        const text = value.trim();
+        if (/^\d{4}$/.test(text)) {
+            const year = Number(text);
+            if (year >= min && year <= max) return text;
+        }
+    }
+    errors.push(message);
+    return '';
+}
+
+function readNumber(value: unknown, min: number, max: number, message: string, errors: string[]): number {
+    if (isNumberInRange(value, min, max)) return value;
+    errors.push(message);
+    return 0;
+}
+
+function parseId(raw: unknown): number {
+    if (typeof raw !== 'string' || !/^[1-9]\d*$/.test(raw)) {
         throw new HttpError(400, 'Identifiant de jeu invalide');
     }
     const id = Number(raw);
@@ -20,51 +61,45 @@ function parseId(raw: string): number {
     return id;
 }
 
-function isNonEmptyText(value: unknown): value is string {
-    return typeof value === 'string' && value.trim() !== '';
-}
-
-// Valide les données réellement reçues (TypeScript ne vérifie rien à l'exécution).
 function validateGameInput(body: unknown): CreateGameInput {
-    if (typeof body !== 'object' || body === null || Array.isArray(body)) {
+    if (!isPlainObject(body)) {
         throw new HttpError(400, 'Données invalides', [
             'Le corps doit être un objet JSON (Content-Type: application/json)',
         ]);
     }
-    const data = body as Record<string, unknown>;
+
     const errors: string[] = [];
 
-    if (!isNonEmptyText(data.title)) errors.push('Le titre est obligatoire');
-    if (!isNonEmptyText(data.editor)) errors.push("L'éditeur est obligatoire");
-    if (!isNonEmptyText(data.genre)) errors.push('Le genre est obligatoire');
-
-    // typeof number : refuse l'année envoyée sous forme de texte ("2022").
-    if (typeof data.releaseYear !== 'number' || !Number.isInteger(data.releaseYear)
-        || data.releaseYear < 1950 || data.releaseYear > 2100) {
-        errors.push("L'année de sortie doit être un entier compris entre 1950 et 2100");
-    }
-    if (typeof data.rating !== 'number' || !Number.isFinite(data.rating)
-        || data.rating < 0 || data.rating > 10) {
-        errors.push('La note doit être comprise entre 0 et 10');
-    }
+    const title = readText(body.title, 'Le titre est obligatoire (texte non vide)', errors);
+    const editor = readText(body.editor, "L'éditeur est obligatoire (texte non vide)", errors);
+    const releaseYear = readYearText(
+        body.releaseYear,
+        1950,
+        2100,
+        'L\'année de sortie doit être un texte de 4 chiffres compris entre 1950 et 2100 (ex. "2022")',
+        errors,
+    );
+    const genre = readText(body.genre, 'Le genre est obligatoire (texte non vide)', errors);
+    const rating = readNumber(
+        body.rating,
+        0,
+        10,
+        'La note doit être un nombre compris entre 0 et 10',
+        errors,
+    );
 
     if (errors.length > 0) {
         throw new HttpError(400, 'Données invalides', errors);
     }
-    return {
-        title: (data.title as string).trim(),
-        editor: (data.editor as string).trim(),
-        releaseYear: data.releaseYear as string,
-        genre: (data.genre as string).trim(),
-        rating: data.rating as number,
-    };
+
+    return { title, editor, releaseYear, genre, rating };
 }
 
 export function listGames(): Game[] {
     return repository.findAll();
 }
 
-export function getGame(rawId: string): Game {
+export function getGame(rawId: unknown): Game {
     const game = repository.findById(parseId(rawId));
     if (!game) throw new HttpError(404, 'Jeu introuvable');
     return game;
@@ -74,16 +109,17 @@ export function createGame(body: unknown): Game {
     return repository.insert(validateGameInput(body));
 }
 
-// Ordre de l'énoncé : identifiant, existence, puis données.
-export function updateGame(rawId: string, body: unknown): Game {
+export function updateGame(rawId: unknown, body: unknown): Game {
     const id = parseId(rawId);
     if (!repository.findById(id)) throw new HttpError(404, 'Jeu introuvable');
     const input = validateGameInput(body);
-    repository.update(id, input);
-    return repository.findById(id)!;
+    if (!repository.update(id, input)) throw new HttpError(404, 'Jeu introuvable');
+    const updated = repository.findById(id);
+    if (!updated) throw new HttpError(404, 'Jeu introuvable');
+    return updated;
 }
 
-export function deleteGame(rawId: string): void {
+export function deleteGame(rawId: unknown): void {
     const id = parseId(rawId);
     if (!repository.remove(id)) throw new HttpError(404, 'Jeu introuvable');
 }

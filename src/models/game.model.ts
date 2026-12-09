@@ -2,7 +2,7 @@ export interface Game {
   id: number;
   title: string;
   editor: string;
-  release_year: string;
+  releaseYear: string;
   genre: string;
   rating: number;
 }

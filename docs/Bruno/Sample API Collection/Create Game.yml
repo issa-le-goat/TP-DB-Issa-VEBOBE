@@ -1,0 +1,26 @@
+info:
+  name: Create Game
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: http://localhost:3000/api/games
+  body:
+    type: json
+    data: |-
+      {
+          "title": "Zelda Twilight Princess",
+          "editor": "Nintendo",
+          "releaseYear": "2006-11-19",
+          "genre": "Action",
+          "rating": 10
+        }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

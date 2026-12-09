@@ -1,0 +1,26 @@
+info:
+  name: UpdateGame
+  type: http
+  seq: 4
+
+http:
+  method: PUT
+  url: http://localhost:3000/api/games/1
+  body:
+    type: json
+    data: |-
+      {
+          "title": "The Legend of Zelda: Breath of the Wild",
+          "editor": "Nintendo",
+          "releaseYear": "2006-11-19",
+          "genre": "Aventure",
+          "rating": 10
+        }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

@@ -1,0 +1,16 @@
+info:
+  name: Get Game by id
+  type: http
+  seq: 2
+
+http:
+  method: GET
+  url: http://localhost:3000/api/games/1
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
