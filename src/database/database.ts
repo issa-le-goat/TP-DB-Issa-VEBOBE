@@ -1,8 +1,6 @@
-import path from 'node:path';
 import Database from 'better-sqlite3';
-import { projectRoot } from '../config/paths.js';
+import path from 'node:path';
+import {projectRoot} from '../config/paths.js';
 
-const dbPath = path.join(projectRoot, 'src/database/game.db');
-const db = new Database(dbPath);
-
-export default db;
+// fileMustExist évite de créer une base vide si game.db est introuvable.
+export const db = new Database(path.join(projectRoot, 'src/database/game.db'), {fileMustExist: true});

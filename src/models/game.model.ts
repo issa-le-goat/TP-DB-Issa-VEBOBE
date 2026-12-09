@@ -10,7 +10,7 @@ export interface Game {
 export interface CreateGameInput {
   title: string;
   editor: string;
-  release_year: string;
+  releaseYear: string;
   genre: string;
   rating: number;
 }

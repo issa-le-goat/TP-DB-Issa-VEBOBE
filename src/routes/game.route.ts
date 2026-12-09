@@ -1,13 +1,13 @@
 import { Router } from 'express';
 import type { Request, Response, NextFunction } from 'express'
-import { getAllGames, getGameById, createGame, updateGame, deleteGame} from '../repositories/game.repository.js';
+import { findAll, findById, insert, update, remove} from '../repositories/game.repository.js';
 import { HttpError } from '../services/game.services.js'
 
 export const gameRoutes = Router();
 
 gameRoutes.get('/', (_req: Request, res: Response, next: NextFunction) => {
     try {
-        const games = getAllGames();
+        const games = findAll();
         res.status(200).json(games);
     } catch (err) {
         next(err);
@@ -21,7 +21,7 @@ gameRoutes.get('/:id', (req: Request, res: Response, next: NextFunction) => {
         if (!Number.isInteger(id) || id <= 0) {
             throw new HttpError(400, 'Identifiant de jeu invalide');
         }
-        const game = getGameById(id);
+        const game = findById(id);
         if (!game) {
             throw new HttpError(404, 'Jeu introuvable');
         }
@@ -36,7 +36,7 @@ gameRoutes.post('/', (req: Request, res: Response, next: NextFunction) => {
         if (!req.is('application/json') || typeof req.body !== 'object' || req.body === null || Array.isArray(req.body)) {
             throw new HttpError(400, 'Corps de requête JSON invalide');
         }
-        const createdGame = createGame(req.body);
+        const createdGame = insert(req.body);
         res.status(201).json(createdGame);
     } catch (err) {
         next(err);
@@ -53,7 +53,7 @@ gameRoutes.put('/:id', (req: Request, res: Response, next: NextFunction) => {
         if (!req.is('application/json') || typeof req.body !== 'object' || req.body === null || Array.isArray(req.body)) {
             throw new HttpError(400, 'Corps de requête JSON invalide');
         }
-        const updatedGame = updateGame(id, req.body);
+        const updatedGame = update(id, req.body);
 
         if (!updatedGame) {
             throw new HttpError(404, 'Jeu introuvable');
@@ -72,7 +72,7 @@ gameRoutes.delete('/:id', (req: Request, res: Response, next: NextFunction) => {
             throw new HttpError(400, 'Identifiant de jeu invalide');
         }
 
-        const deleted = deleteGame(id);
+        const deleted = remove(id);
 
         if (!deleted) {
             throw new HttpError(404, 'Jeu introuvable');
