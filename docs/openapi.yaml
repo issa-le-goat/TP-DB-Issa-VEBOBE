@@ -1,0 +1,197 @@
+openapi: 3.0.3
+
+info:
+  title: API Jeux Vidéo
+  version: 1.0.0
+  description: API de gestion d'une collection de jeux vidéo.
+
+servers:
+  - url: http://localhost:3000
+    description: Serveur local
+
+paths:
+  /api/games:
+    get:
+      summary: Récupérer tous les jeux
+      responses:
+        '200':
+          description: Liste des jeux récupérée avec succès (tableau vide s'il n'y a aucun jeu).
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Game'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      summary: Ajouter un jeu
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateGameInput'
+      responses:
+        '201':
+          description: Jeu créé.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Game'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/games/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Identifiant du jeu (entier strictement positif).
+        schema:
+          type: integer
+          minimum: 1
+        example: 1
+    get:
+      summary: Récupérer un jeu
+      responses:
+        '200':
+          description: Jeu trouvé.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Game'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    put:
+      summary: Modifier un jeu
+      description: Remplace tous les champs modifiables du jeu. Le client doit envoyer tous les champs.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateGameInput'
+      responses:
+        '200':
+          description: Jeu modifié.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Game'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      summary: Supprimer un jeu
+      responses:
+        '204':
+          description: Jeu supprimé (aucun contenu dans la réponse).
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+components:
+  schemas:
+    Game:
+      type: object
+      required: [id, title, editor, releaseYear, genre, rating]
+      properties:
+        id:
+          type: integer
+          example: 1
+        title:
+          type: string
+          example: Elden Ring
+        editor:
+          type: string
+          example: Bandai Namco
+        releaseYear:
+          type: integer
+          minimum: 1950
+          maximum: 2100
+          example: 2022
+        genre:
+          type: string
+          example: Action-RPG
+        rating:
+          type: number
+          minimum: 0
+          maximum: 10
+          example: 9.5
+    CreateGameInput:
+      type: object
+      required: [title, editor, releaseYear, genre, rating]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          example: Elden Ring
+        editor:
+          type: string
+          minLength: 1
+          example: Bandai Namco
+        releaseYear:
+          type: integer
+          minimum: 1950
+          maximum: 2100
+          example: 2022
+        genre:
+          type: string
+          minLength: 1
+          example: Action-RPG
+        rating:
+          type: number
+          minimum: 0
+          maximum: 10
+          example: 9.5
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+          example: Données invalides
+        details:
+          type: array
+          items:
+            type: string
+          example:
+            - Le titre est obligatoire
+            - La note doit être comprise entre 0 et 10
+
+  responses:
+    BadRequest:
+      description: Requête invalide, identifiant non valide, données invalides ou JSON mal formé.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: Jeu introuvable.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: Jeu introuvable
+    InternalError:
+      description: Erreur interne du serveur.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: Erreur interne du serveur
